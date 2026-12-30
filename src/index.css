@@ -1,0 +1,165 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html {
+    font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Plus Jakarta Sans', system-ui, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  html.lenis, html.lenis body {
+    height: auto;
+  }
+
+  .lenis.lenis-smooth {
+    scroll-behavior: auto !important;
+  }
+
+  .lenis.lenis-smooth [data-lenis-prevent] {
+    overscroll-behavior: contain;
+  }
+
+  .lenis.lenis-stopped {
+    overflow: hidden;
+  }
+
+  /* Custom luxury scrollbar */
+  ::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+  ::-webkit-scrollbar-track {
+    background: #FAF7F2;
+  }
+  ::-webkit-scrollbar-thumb {
+    background: #C5A880;
+    border-radius: 9999px;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background: #9A7D56;
+  }
+}
+
+/* Custom styling for luxury typography and shimmer */
+.font-editorial {
+  font-family: 'Cormorant Garamond', Georgia, serif;
+}
+
+.font-serif-luxury {
+  font-family: 'Playfair Display', Georgia, serif;
+}
+
+@keyframes unlumenBloom {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(0.3) rotate(0deg);
+  }
+  30% {
+    opacity: 0.95;
+    transform: translate(-50%, -50%) scale(1.1) rotate(10deg);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -60px) scale(0.6) rotate(25deg);
+  }
+}
+
+@keyframes slideUpFade {
+  0% {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-slide-up-fade {
+  animation: slideUpFade 0.6s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+/* Shimmer Button Keyframes */
+@keyframes shimmer-spin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.animate-shimmer-spin {
+  animation: shimmer-spin 4s linear infinite;
+}
+
+/* Fluid View Transition API Styles */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+::view-transition-old(root) {
+  z-index: 1;
+}
+::view-transition-new(root) {
+  z-index: 9999;
+}
+
+/* BLOOM-Inspired Floral Universe Animations */
+@keyframes bloomFloatPetal {
+  0%, 100% {
+    transform: translate3d(0, 0, 0) rotate(0deg);
+  }
+  33% {
+    transform: translate3d(14px, -22px, 0) rotate(14deg);
+  }
+  66% {
+    transform: translate3d(-12px, -10px, 0) rotate(-10deg);
+  }
+}
+
+.bloom-float-petal {
+  animation: bloomFloatPetal 10s ease-in-out infinite;
+  will-change: transform;
+}
+
+@keyframes bloomRibbonDraw {
+  0% {
+    stroke-dasharray: 2200;
+    stroke-dashoffset: 2200;
+    opacity: 0.2;
+  }
+  100% {
+    stroke-dasharray: 2200;
+    stroke-dashoffset: 0;
+    opacity: 1;
+  }
+}
+
+.bloom-ribbon-draw {
+  stroke-dasharray: 2200;
+  animation: bloomRibbonDraw 1.6s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.bloom-ribbon-draw-delayed {
+  stroke-dasharray: 2200;
+  animation: bloomRibbonDraw 1.9s cubic-bezier(0.22, 1, 0.36, 1) 0.15s forwards;
+}
+
+@keyframes bloomGentleBreathe {
+  0%, 100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-9px);
+  }
+}
+
+.bloom-gentle-breathe {
+  animation: bloomGentleBreathe 6.5s ease-in-out infinite;
+  will-change: transform;
+}
