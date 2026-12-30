@@ -31,3 +31,8 @@ Thumbs.db
 .env
 .env.*
 !.env.example
+
+# Local scratch & uncompressed source assets
+scratch/
+public/bouquets/*.png
+

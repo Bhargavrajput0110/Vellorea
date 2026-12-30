@@ -43,7 +43,6 @@ function getUniverseBouquetTransform(
   idx: number,
   enterT: number,
   exitT: number,
-  tilt: { rx: number; ry: number; px: number; py: number },
   bloomPulse: boolean
 ): string {
   const pulse = bloomPulse ? 0.06 : 0;
@@ -91,7 +90,7 @@ function getUniverseBouquetTransform(
       break;
   }
 
-  return `translate3d(${x + tilt.px * -0.3}px, ${y + tilt.py * -0.3}px, 0) rotateX(${tilt.rx}deg) rotateY(${tilt.ry}deg) rotateZ(${rotZ}deg) scale(${scale})`;
+  return `translate3d(${x}px, ${y}px, 0) rotate(${rotZ}deg) scale(${scale})`;
 }
 
 export const UnifiedBloomExperience: React.FC<UnifiedBloomExperienceProps> = ({
@@ -108,7 +107,6 @@ export const UnifiedBloomExperience: React.FC<UnifiedBloomExperienceProps> = ({
   // Timeline: 0..1 = Opening Hero morphing into Universe 0; 1..7 = Universes 0..5
   const [timeline, setTimeline] = useState(0);
   const [hoveredHeroIdx, setHoveredHeroIdx] = useState<number | null>(null);
-  const [tilt, setTilt] = useState({ rx: 0, ry: 0, px: 0, py: 0 });
   const [bloomPulse, setBloomPulse] = useState(false);
   const [isCinemaPlaying, setIsCinemaPlaying] = useState(false);
 
@@ -246,17 +244,6 @@ export const UnifiedBloomExperience: React.FC<UnifiedBloomExperienceProps> = ({
     };
   }, [onActiveUniverseChange, totalStages]);
 
-  const handleMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
-    const nx = e.clientX / window.innerWidth - 0.5;
-    const ny = e.clientY / window.innerHeight - 0.5;
-    setTilt({
-      rx: -ny * 11,
-      ry: nx * 13,
-      px: nx * 18,
-      py: ny * 14,
-    });
-  };
-
   const handleTouchStart = (e: React.TouchEvent<HTMLDivElement>) => {
     touchStartXRef.current = e.touches[0].clientX;
   };
@@ -308,7 +295,6 @@ export const UnifiedBloomExperience: React.FC<UnifiedBloomExperienceProps> = ({
 
       {/* Unified Full-Viewport Sticky Stage */}
       <div
-        onMouseMove={handleMouseMove}
         onTouchStart={handleTouchStart}
         onTouchEnd={handleTouchEnd}
         className="sticky top-0 h-[100dvh] w-full overflow-hidden"
@@ -332,10 +318,7 @@ export const UnifiedBloomExperience: React.FC<UnifiedBloomExperienceProps> = ({
         {/* 2. Subtle Editorial Watermark (only visible in universe phase) */}
         <div
           className="pointer-events-none absolute inset-0 flex items-center justify-center overflow-hidden select-none transition-opacity duration-500"
-          style={{
-            opacity: universeStageOpacity,
-            transform: `translate3d(${tilt.px * -0.4}px, ${tilt.py * -0.3}px, 0)`,
-          }}
+          style={{ opacity: universeStageOpacity }}
         >
           <span
             key={`wm-${activeUniverse.id}`}
@@ -349,7 +332,7 @@ export const UnifiedBloomExperience: React.FC<UnifiedBloomExperienceProps> = ({
           </span>
         </div>
 
-        {/* 3. Shared Airy 60fps Petals */}
+        {/* 3. Lightweight 30fps Petals (auto-pauses when off-screen) */}
         <InteractivePetalEngine
           ref={petalEngineRef}
           colors={
@@ -359,8 +342,8 @@ export const UnifiedBloomExperience: React.FC<UnifiedBloomExperienceProps> = ({
               ? FLORAL_UNIVERSES[hoveredHeroIdx].petalColors
               : ALL_HERO_COLORS
           }
-          petalCount={18}
-          className="z-[15] opacity-80"
+          petalCount={12}
+          className="z-[15] opacity-75"
         />
 
         {/* ─── LAYER A: OPENING HERO (All 6 Bouquets Clustered Together -> Separate on Scroll) ─── */}
@@ -479,7 +462,7 @@ export const UnifiedBloomExperience: React.FC<UnifiedBloomExperienceProps> = ({
                       <img
                         src={universe.image}
                         alt={universe.title}
-                        className="w-full h-full object-contain drop-shadow-[0_14px_22px_rgba(35,18,22,0.16)] group-hover:drop-shadow-[0_24px_34px_rgba(35,18,22,0.28)]"
+                        className="w-full h-full object-contain"
                         draggable={false}
                       />
                     </div>
@@ -598,18 +581,7 @@ export const UnifiedBloomExperience: React.FC<UnifiedBloomExperienceProps> = ({
             </div>
 
             {/* CENTER STAGE: Distinctly Choreographed Couture Bouquets */}
-            <div
-              className="lg:col-span-5 relative flex items-center justify-center order-1 lg:order-2 h-[34dvh] sm:h-[46dvh] lg:h-[68dvh]"
-              style={{ perspective: '1200px' }}
-            >
-              <div
-                className="absolute w-64 h-64 sm:w-96 sm:h-96 rounded-full blur-3xl pointer-events-none transition-all duration-700"
-                style={{
-                  backgroundColor: activeUniverse.radialGlow,
-                  transform: `scale(${bloomPulse ? 1.2 : 1})`,
-                }}
-              />
-
+            <div className="lg:col-span-5 relative flex items-center justify-center order-1 lg:order-2 h-[34dvh] sm:h-[46dvh] lg:h-[68dvh]">
               {FLORAL_UNIVERSES.map((u, idx) => {
                 const isCurrent = idx === activeIndex;
                 return (
@@ -619,7 +591,7 @@ export const UnifiedBloomExperience: React.FC<UnifiedBloomExperienceProps> = ({
                     style={{
                       opacity: isCurrent ? 1 : 0,
                       transform: isCurrent
-                        ? getUniverseBouquetTransform(idx, enterT, exitT, tilt, bloomPulse)
+                        ? getUniverseBouquetTransform(idx, enterT, exitT, bloomPulse)
                         : 'translate3d(0, 40px, 0) scale(0.8)',
                       transition: isCurrent
                         ? 'transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.55s ease-out'
@@ -631,12 +603,7 @@ export const UnifiedBloomExperience: React.FC<UnifiedBloomExperienceProps> = ({
                       src={u.image}
                       alt={u.title}
                       onClick={handleBouquetBloomPulse}
-                      className="max-h-[32dvh] sm:max-h-[44dvh] lg:max-h-[64dvh] w-auto object-contain cursor-pointer select-none bloom-gentle-breathe"
-                      style={{
-                        filter: u.isDark
-                          ? 'drop-shadow(0 32px 46px rgba(0, 0, 0, 0.52))'
-                          : 'drop-shadow(0 26px 36px rgba(35, 18, 22, 0.2))',
-                      }}
+                      className="max-h-[32dvh] sm:max-h-[44dvh] lg:max-h-[64dvh] w-auto object-contain cursor-pointer select-none"
                       draggable={false}
                     />
                   </div>
@@ -650,7 +617,7 @@ export const UnifiedBloomExperience: React.FC<UnifiedBloomExperienceProps> = ({
               className="hidden lg:block lg:col-span-3 animate-slide-up-fade order-3"
             >
               <div
-                className="rounded-[24px] p-6 backdrop-blur-2xl space-y-5"
+                className="rounded-[24px] p-6 backdrop-blur-md space-y-5"
                 style={{
                   backgroundColor: activeUniverse.isDark
                     ? 'rgba(0, 0, 0, 0.2)'
@@ -695,7 +662,7 @@ export const UnifiedBloomExperience: React.FC<UnifiedBloomExperienceProps> = ({
           {/* Single iOS Liquid Glass Floating Control Pill */}
           <div className="w-full flex justify-center px-4 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-2">
             <div
-              className="inline-flex items-center gap-2 sm:gap-3 px-3 sm:px-4 py-2 rounded-full backdrop-blur-2xl backdrop-saturate-150 transition-all duration-500"
+              className="inline-flex items-center gap-2 sm:gap-3 px-3 sm:px-4 py-2 rounded-full backdrop-blur-md transition-all duration-500"
               style={{
                 backgroundColor: activeUniverse.isDark
                   ? 'rgba(0, 0, 0, 0.34)'

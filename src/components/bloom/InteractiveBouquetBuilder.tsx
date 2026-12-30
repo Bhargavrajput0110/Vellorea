@@ -1,8 +1,7 @@
-import React, { useState, useRef } from 'react';
+import React, { useState } from 'react';
 import { Sparkles, Check, Send, ShoppingBag } from 'lucide-react';
 import { FLORAL_UNIVERSES } from '../../data/universes';
 import { FlowerDesign } from '../../types';
-import { InteractivePetalEngine, PetalEngineHandle } from './InteractivePetalEngine';
 
 interface InteractiveBouquetBuilderProps {
   onAddCustomToInquiry: (flower: FlowerDesign) => void;
@@ -27,20 +26,14 @@ export const InteractiveBouquetBuilder: React.FC<InteractiveBouquetBuilderProps>
   onAddCustomToInquiry,
   onDirectWhatsApp,
 }) => {
-  const previewPetalRef = useRef<PetalEngineHandle>(null);
   const [selectedIds, setSelectedIds] = useState<string[]>(['eternal-roses']);
   const [selectedSize, setSelectedSize] = useState(SIZES[1]);
   const [selectedRibbon, setSelectedRibbon] = useState(RIBBONS[0]);
-  const [bloomOpenness, setBloomOpenness] = useState(72); // 0 (tight bud) -> 100 (full bloom)
+  const [bloomOpenness, setBloomOpenness] = useState(72);
   const [cardNote, setCardNote] = useState('');
   const [justAdded, setJustAdded] = useState(false);
-  const [previewTilt, setPreviewTilt] = useState({ rx: 0, ry: 0 });
 
   const toggleBloom = (id: string) => {
-    const clicked = FLORAL_UNIVERSES.find((u) => u.id === id);
-    if (clicked) {
-      previewPetalRef.current?.triggerBurst(clicked.petalColors, undefined, undefined, 22);
-    }
     setSelectedIds((prev) => {
       if (prev.includes(id)) {
         if (prev.length === 1) return prev;
@@ -103,7 +96,6 @@ export const InteractiveBouquetBuilder: React.FC<InteractiveBouquetBuilderProps>
 
   const handleAddToBag = () => {
     onAddCustomToInquiry(buildCustomFlowerDesign());
-    previewPetalRef.current?.triggerBurst(primaryUniverse.petalColors, undefined, undefined, 28);
     setJustAdded(true);
     setTimeout(() => setJustAdded(false), 2200);
   };
@@ -138,40 +130,15 @@ export const InteractiveBouquetBuilder: React.FC<InteractiveBouquetBuilderProps>
 
         {/* 2-Column Interactive Studio */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14 pt-12 items-start">
-          {/* LEFT: Live 3D Interactive Bouquet Preview Stage */}
+          {/* LEFT: Live Bouquet Preview Stage (GPU-lightweight) */}
           <div className="lg:col-span-5 lg:sticky lg:top-24 space-y-4">
             <div
-              onMouseMove={(e) => {
-                const r = e.currentTarget.getBoundingClientRect();
-                const nx = (e.clientX - r.left) / r.width - 0.5;
-                const ny = (e.clientY - r.top) / r.height - 0.5;
-                setPreviewTilt({ rx: -ny * 16, ry: nx * 18 });
-              }}
-              onMouseLeave={() => setPreviewTilt({ rx: 0, ry: 0 })}
-              onClick={(e) => {
-                const r = e.currentTarget.getBoundingClientRect();
-                previewPetalRef.current?.triggerBurst(
-                  primaryUniverse.petalColors,
-                  e.clientX - r.left,
-                  e.clientY - r.top,
-                  20
-                );
-              }}
-              className="relative rounded-[32px] overflow-hidden p-8 sm:p-10 min-h-[480px] sm:min-h-[540px] flex flex-col justify-between transition-all duration-700 shadow-editorial cursor-pointer"
+              className="relative rounded-[32px] overflow-hidden p-8 sm:p-10 min-h-[480px] sm:min-h-[540px] flex flex-col justify-between transition-all duration-700 shadow-editorial"
               style={{
                 background: primaryUniverse.bgGradient,
                 color: primaryUniverse.textColor,
-                perspective: '1000px',
               }}
             >
-              {/* Live Canvas Petals inside the Studio Preview */}
-              <InteractivePetalEngine
-                ref={previewPetalRef}
-                colors={selectedUniverses.flatMap((u) => u.petalColors)}
-                petalCount={22}
-                className="z-[5]"
-              />
-
               {/* Animated Ribbon Accent matching chosen ribbon */}
               <svg
                 viewBox="0 0 600 600"
@@ -189,20 +156,14 @@ export const InteractiveBouquetBuilder: React.FC<InteractiveBouquetBuilderProps>
 
               {/* Top Tag */}
               <div className="relative z-10 flex items-center justify-between text-[10px] font-sans uppercase tracking-[0.24em]">
-                <span className="opacity-80">3D Live Preview · Click to Scatter</span>
-                <span className="px-3 py-1 rounded-full bg-black/15 backdrop-blur-md">
+                <span className="opacity-80">Live Preview</span>
+                <span className="px-3 py-1 rounded-full bg-black/15">
                   {selectedSize.stems}
                 </span>
               </div>
 
-              {/* Center Layered Cutout Bouquets driven by Bloom Openness Slider + 3D Tilt */}
-              <div
-                className="relative z-10 my-4 h-[290px] sm:h-[340px] flex items-center justify-center"
-                style={{
-                  transform: `rotateX(${previewTilt.rx}deg) rotateY(${previewTilt.ry}deg)`,
-                  transition: 'transform 0.25s ease-out',
-                }}
-              >
+              {/* Center Layered Cutout Bouquets driven by Bloom Openness Slider */}
+              <div className="relative z-10 my-4 h-[290px] sm:h-[340px] flex items-center justify-center">
                 {selectedUniverses.map((u, idx) => {
                   const total = selectedUniverses.length;
                   const spread = 0.4 + bloomFactor * 0.9;
@@ -226,11 +187,10 @@ export const InteractiveBouquetBuilder: React.FC<InteractiveBouquetBuilderProps>
                       key={u.id}
                       src={u.image}
                       alt={u.title}
-                      className="absolute max-h-[280px] sm:max-h-[330px] w-auto object-contain transition-all duration-500 ease-out select-none"
+                      className="absolute max-h-[280px] sm:max-h-[330px] w-auto object-contain transition-transform duration-300 ease-out select-none"
                       style={{
                         transform: `translateX(${shiftX}px) rotate(${angle}deg) scale(${scale})`,
                         zIndex,
-                        filter: 'drop-shadow(0 26px 34px rgba(0,0,0,0.34))',
                       }}
                       draggable={false}
                     />

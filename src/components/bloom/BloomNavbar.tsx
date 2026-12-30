@@ -25,7 +25,7 @@ export const BloomNavbar: React.FC<BloomNavbarProps> = ({
       className="fixed top-0 left-0 right-0 z-50 px-4 sm:px-8 pt-[max(0.75rem,env(safe-area-inset-top))] pointer-events-none"
     >
       <div
-        className={`pointer-events-auto max-w-4xl mx-auto h-13 sm:h-14 px-4 sm:px-6 rounded-full flex items-center justify-between transition-all duration-500 backdrop-blur-2xl backdrop-saturate-150 ${
+        className={`pointer-events-auto max-w-4xl mx-auto h-13 sm:h-14 px-4 sm:px-6 rounded-full flex items-center justify-between transition-all duration-500 backdrop-blur-md ${
           isDarkSurface
             ? 'bg-black/28 border border-white/15 text-[#FAF7F2] shadow-[0_8px_32px_rgba(0,0,0,0.28)]'
             : 'bg-white/72 border border-black/[0.08] text-[#151413] shadow-[0_8px_32px_rgba(21,20,19,0.06)]'

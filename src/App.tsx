@@ -1,6 +1,4 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import Lenis from 'lenis';
-import 'lenis/dist/lenis.css';
 import { BloomNavbar } from './components/bloom/BloomNavbar';
 import { BloomPreloader } from './components/bloom/BloomPreloader';
 import { UnifiedBloomExperience } from './components/bloom/UnifiedBloomExperience';
@@ -30,34 +28,6 @@ export function App() {
   // Ensure crisp warm-ivory editorial base for supporting sections
   useEffect(() => {
     document.documentElement.classList.remove('dark');
-  }, []);
-
-  // Initialize Lenis buttery smooth scroll
-  useEffect(() => {
-    const lenis = new Lenis({
-      duration: 1.05,
-      easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
-      orientation: 'vertical',
-      gestureOrientation: 'vertical',
-      smoothWheel: true,
-      wheelMultiplier: 1.0,
-      touchMultiplier: 1.5,
-    });
-
-    (window as unknown as { __lenis?: Lenis }).__lenis = lenis;
-
-    let rafId: number;
-    function raf(time: number) {
-      lenis.raf(time);
-      rafId = requestAnimationFrame(raf);
-    }
-    rafId = requestAnimationFrame(raf);
-
-    return () => {
-      cancelAnimationFrame(rafId);
-      lenis.destroy();
-      delete (window as unknown as { __lenis?: Lenis }).__lenis;
-    };
   }, []);
 
   const handleActiveUniverseChange = useCallback((_universe: FloralUniverse, isDark: boolean) => {

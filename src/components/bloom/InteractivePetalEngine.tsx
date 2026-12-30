@@ -24,20 +24,19 @@ interface PetalParticle {
   swaySpeed: number;
   color: string;
   opacity: number;
-  depth: number; // 0.4 (far/soft) to 1.2 (near/crisp)
+  depth: number;
   isBurst?: boolean;
   life?: number;
   maxLife?: number;
 }
 
 export const InteractivePetalEngine = forwardRef<PetalEngineHandle, InteractivePetalEngineProps>(
-  ({ colors, petalCount = 42, className = '' }, ref) => {
+  ({ colors, petalCount = 14, className = '' }, ref) => {
     const canvasRef = useRef<HTMLCanvasElement>(null);
     const colorsRef = useRef<string[]>(colors);
     const particlesRef = useRef<PetalParticle[]>([]);
-    const mouseRef = useRef({ x: -9999, y: -9999, vx: 0, vy: 0, active: false });
+    const isVisibleRef = useRef(true);
 
-    // Smoothly transition ambient petal colors when universe changes
     useEffect(() => {
       colorsRef.current = colors;
       particlesRef.current.forEach((p, i) => {
@@ -48,33 +47,36 @@ export const InteractivePetalEngine = forwardRef<PetalEngineHandle, InteractiveP
     }, [colors]);
 
     useImperativeHandle(ref, () => ({
-      triggerBurst: (burstColors, originX, originY, count = 26) => {
+      triggerBurst: (burstColors, originX, originY, count = 12) => {
         const canvas = canvasRef.current;
-        if (!canvas) return;
+        if (!canvas || !isVisibleRef.current) return;
         const ox = originX ?? canvas.width / 2;
         const oy = originY ?? canvas.height / 2;
 
+        // Cap total particles so memory & CPU never spike
+        if (particlesRef.current.length > 48) return;
+
         for (let i = 0; i < count; i++) {
-          const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.45;
-          const speed = 4 + Math.random() * 11;
+          const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.4;
+          const speed = 3 + Math.random() * 7;
           particlesRef.current.push({
-            x: ox + (Math.random() - 0.5) * 30,
-            y: oy + (Math.random() - 0.5) * 30,
+            x: ox,
+            y: oy,
             vx: Math.cos(angle) * speed,
-            vy: Math.sin(angle) * speed - 1.5,
-            size: 10 + Math.random() * 16,
+            vy: Math.sin(angle) * speed - 1,
+            size: 8 + Math.random() * 10,
             rotation: Math.random() * Math.PI * 2,
-            vRot: (Math.random() - 0.5) * 0.14,
+            vRot: (Math.random() - 0.5) * 0.1,
             flip: Math.random() * Math.PI * 2,
-            vFlip: 0.05 + Math.random() * 0.09,
+            vFlip: 0.04 + Math.random() * 0.06,
             swayPhase: Math.random() * Math.PI * 2,
-            swaySpeed: 0.02 + Math.random() * 0.03,
+            swaySpeed: 0.02,
             color: burstColors[i % burstColors.length],
-            opacity: 0.92,
-            depth: 0.8 + Math.random() * 0.5,
+            opacity: 0.85,
+            depth: 0.9,
             isBurst: true,
             life: 0,
-            maxLife: 75 + Math.random() * 45,
+            maxLife: 55 + Math.random() * 25,
           });
         }
       },
@@ -83,8 +85,13 @@ export const InteractivePetalEngine = forwardRef<PetalEngineHandle, InteractiveP
     useEffect(() => {
       const canvas = canvasRef.current;
       if (!canvas) return;
-      const ctx = canvas.getContext('2d');
+      const ctx = canvas.getContext('2d', { alpha: true });
       if (!ctx) return;
+
+      // Respect reduced motion preference
+      if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        return;
+      }
 
       let width = (canvas.width = canvas.offsetWidth || window.innerWidth);
       let height = (canvas.height = canvas.offsetHeight || window.innerHeight);
@@ -96,143 +103,92 @@ export const InteractivePetalEngine = forwardRef<PetalEngineHandle, InteractiveP
       };
 
       const spawnAmbient = (randomY = true): PetalParticle => {
-        const depth = 0.45 + Math.random() * 0.85;
+        const depth = 0.55 + Math.random() * 0.65;
         const c = colorsRef.current;
         return {
           x: Math.random() * width,
-          y: randomY ? Math.random() * height : -30 - Math.random() * 60,
-          vx: (Math.random() - 0.5) * 0.6 * depth,
-          vy: (0.45 + Math.random() * 0.95) * depth,
-          size: (9 + Math.random() * 15) * depth,
+          y: randomY ? Math.random() * height : -24,
+          vx: (Math.random() - 0.5) * 0.45,
+          vy: (0.4 + Math.random() * 0.7) * depth,
+          size: (8 + Math.random() * 10) * depth,
           rotation: Math.random() * Math.PI * 2,
-          vRot: (Math.random() - 0.5) * 0.035,
+          vRot: (Math.random() - 0.5) * 0.025,
           flip: Math.random() * Math.PI * 2,
-          vFlip: 0.015 + Math.random() * 0.03,
+          vFlip: 0.014 + Math.random() * 0.02,
           swayPhase: Math.random() * Math.PI * 2,
-          swaySpeed: 0.012 + Math.random() * 0.018,
+          swaySpeed: 0.012 + Math.random() * 0.012,
           color: c[Math.floor(Math.random() * c.length)],
-          opacity: 0.45 + depth * 0.42,
+          opacity: 0.4 + depth * 0.35,
           depth,
         };
       };
 
       particlesRef.current = Array.from({ length: petalCount }, () => spawnAmbient(true));
 
-      const onMouseMove = (e: MouseEvent) => {
-        const rect = canvas.getBoundingClientRect();
-        const nx = e.clientX - rect.left;
-        const ny = e.clientY - rect.top;
-        mouseRef.current.vx = (nx - mouseRef.current.x) * 0.18;
-        mouseRef.current.vy = (ny - mouseRef.current.y) * 0.18;
-        mouseRef.current.x = nx;
-        mouseRef.current.y = ny;
-        mouseRef.current.active = true;
-      };
-
-      const onMouseLeave = () => {
-        mouseRef.current.active = false;
-      };
-
-      window.addEventListener('resize', handleResize);
-      window.addEventListener('mousemove', onMouseMove, { passive: true });
-      window.addEventListener('mouseleave', onMouseLeave);
-
       let rafId = 0;
+      let lastFrame = 0;
 
       const drawPetal = (p: PetalParticle) => {
         ctx.save();
         ctx.translate(p.x, p.y);
         ctx.rotate(p.rotation);
-
-        // 3D tumbling illusion via cosine scaleY
-        const tumble = Math.cos(p.flip);
-        ctx.scale(1, Math.max(0.22, Math.abs(tumble)));
-        ctx.globalAlpha = Math.max(0, Math.min(1, p.opacity));
+        ctx.scale(1, Math.max(0.25, Math.abs(Math.cos(p.flip))));
+        ctx.globalAlpha = p.opacity;
 
         const s = p.size;
-        const grad = ctx.createRadialGradient(-s * 0.15, -s * 0.25, s * 0.05, 0, 0, s);
-        grad.addColorStop(0, '#FFFFFF');
-        grad.addColorStop(0.22, p.color);
-        grad.addColorStop(1, p.color);
-
-        ctx.fillStyle = grad;
+        ctx.fillStyle = p.color;
         ctx.beginPath();
-        // Organic rose/peony petal silhouette
         ctx.moveTo(0, -s);
-        ctx.bezierCurveTo(s * 0.78, -s * 0.65, s * 0.88, s * 0.35, 0, s * 0.95);
-        ctx.bezierCurveTo(-s * 0.88, s * 0.35, -s * 0.78, -s * 0.65, 0, -s);
+        ctx.bezierCurveTo(s * 0.75, -s * 0.6, s * 0.85, s * 0.35, 0, s * 0.9);
+        ctx.bezierCurveTo(-s * 0.85, s * 0.35, -s * 0.75, -s * 0.6, 0, -s);
         ctx.closePath();
         ctx.fill();
-
-        // Subtle central petal vein highlight
-        ctx.strokeStyle = 'rgba(255,255,255,0.22)';
-        ctx.lineWidth = 0.7;
-        ctx.beginPath();
-        ctx.moveTo(0, -s * 0.75);
-        ctx.quadraticCurveTo(s * 0.08, 0, 0, s * 0.7);
-        ctx.stroke();
-
         ctx.restore();
       };
 
-      const render = () => {
+      const render = (now: number) => {
+        if (!isVisibleRef.current || document.hidden) {
+          rafId = 0;
+          return;
+        }
+
+        // Throttle to ~30fps for ultra-low laptop CPU/GPU usage while staying silky smooth
+        if (now - lastFrame < 32) {
+          rafId = requestAnimationFrame(render);
+          return;
+        }
+        lastFrame = now;
+
         ctx.clearRect(0, 0, width, height);
-        const mx = mouseRef.current.x;
-        const my = mouseRef.current.y;
-        const mvx = mouseRef.current.vx;
-        const mvy = mouseRef.current.vy;
 
         const nextParticles: PetalParticle[] = [];
-
         for (let i = 0; i < particlesRef.current.length; i++) {
           const p = particlesRef.current[i];
-
           p.swayPhase += p.swaySpeed;
           p.rotation += p.vRot;
           p.flip += p.vFlip;
 
           if (p.isBurst) {
             p.life = (p.life ?? 0) + 1;
-            p.vx *= 0.955;
-            p.vy = p.vy * 0.955 + 0.08; // Gentle gravity
-            p.x += p.vx + Math.sin(p.swayPhase) * 0.6;
+            p.vx *= 0.94;
+            p.vy = p.vy * 0.94 + 0.09;
+            p.x += p.vx;
             p.y += p.vy;
-            p.opacity = Math.max(0, 1 - p.life / (p.maxLife ?? 90));
-            if (p.life < (p.maxLife ?? 90)) {
+            p.opacity = Math.max(0, 1 - p.life / (p.maxLife ?? 65));
+            if (p.life < (p.maxLife ?? 65)) {
               drawPetal(p);
               nextParticles.push(p);
             }
           } else {
-            // Cursor breeze repulsion + swirl
-            if (mouseRef.current.active) {
-              const dx = p.x - mx;
-              const dy = p.y - my;
-              const distSq = dx * dx + dy * dy;
-              const radius = 175;
-              if (distSq < radius * radius && distSq > 1) {
-                const dist = Math.sqrt(distSq);
-                const force = (1 - dist / radius) * 0.95 * p.depth;
-                p.vx += (dx / dist) * force + mvx * 0.04 * force;
-                p.vy += (dy / dist) * force + mvy * 0.04 * force;
-                p.vRot += (mvx * 0.002);
-              }
-            }
-
-            // Gentle drag back to natural drift
-            p.vx *= 0.96;
-            p.vy += ((0.55 * p.depth) - p.vy) * 0.03;
-            p.vRot *= 0.985;
-
-            p.x += p.vx + Math.sin(p.swayPhase) * 0.85 * p.depth;
+            p.x += p.vx + Math.sin(p.swayPhase) * 0.65;
             p.y += p.vy;
 
-            // Wrap seamlessly around viewport
-            if (p.y > height + 40) {
-              p.y = -35;
+            if (p.y > height + 30) {
+              p.y = -24;
               p.x = Math.random() * width;
             }
-            if (p.x > width + 40) p.x = -35;
-            if (p.x < -40) p.x = width + 35;
+            if (p.x > width + 30) p.x = -24;
+            if (p.x < -30) p.x = width + 24;
 
             drawPetal(p);
             nextParticles.push(p);
@@ -240,19 +196,43 @@ export const InteractivePetalEngine = forwardRef<PetalEngineHandle, InteractiveP
         }
 
         particlesRef.current = nextParticles;
-        mouseRef.current.vx *= 0.85;
-        mouseRef.current.vy *= 0.85;
-
         rafId = requestAnimationFrame(render);
       };
 
-      rafId = requestAnimationFrame(render);
+      const startLoop = () => {
+        if (!rafId && isVisibleRef.current && !document.hidden) {
+          rafId = requestAnimationFrame(render);
+        }
+      };
+
+      // Pause completely when scrolled off-screen (0% CPU when hidden!)
+      const observer = new IntersectionObserver(
+        (entries) => {
+          isVisibleRef.current = entries[0]?.isIntersecting ?? false;
+          if (isVisibleRef.current) {
+            startLoop();
+          } else if (rafId) {
+            cancelAnimationFrame(rafId);
+            rafId = 0;
+          }
+        },
+        { threshold: 0.01 }
+      );
+      observer.observe(canvas);
+
+      const onVisibility = () => {
+        if (!document.hidden) startLoop();
+      };
+
+      window.addEventListener('resize', handleResize);
+      document.addEventListener('visibilitychange', onVisibility);
+      startLoop();
 
       return () => {
-        cancelAnimationFrame(rafId);
+        observer.disconnect();
+        if (rafId) cancelAnimationFrame(rafId);
         window.removeEventListener('resize', handleResize);
-        window.removeEventListener('mousemove', onMouseMove);
-        window.removeEventListener('mouseleave', onMouseLeave);
+        document.removeEventListener('visibilitychange', onVisibility);
       };
     }, [petalCount]);
 
@@ -266,4 +246,3 @@ export const InteractivePetalEngine = forwardRef<PetalEngineHandle, InteractiveP
 );
 
 InteractivePetalEngine.displayName = 'InteractivePetalEngine';
-
